@@ -1,0 +1,244 @@
+# AI Use-Case Tracker
+
+Guidance for Claude Code (and human contributors) working in this repository.
+
+## Project description
+
+A web application where employees of a **fictional telecommunications company** register how they use AI in their daily work and estimate the hours it saves them each week. Managers review these use cases and monitor the benefits of AI adoption across the company.
+
+This is a student project for the Brainster AI Implementers Academy.
+
+**Current state:** planning. No application code exists yet. Sections marked _(planned)_ describe the target; update them as the project is built.
+
+## Working with the project owner
+
+- Always communicate with the owner in Macedonian. Keep code, comments, documentation, commit messages, pull requests, and the application interface in English.
+- The owner is a beginner in software development. Explain each technical step in simple language **before** implementing it.
+- Work in small steps, and do only what the current task asks for.
+- Ask before installing dependencies that are not in the technology stack below.
+- Commit, push, or open pull requests only when asked.
+
+## Technology stack
+
+| Area | Tool |
+| --- | --- |
+| Frontend | Vite + React |
+| Language | JavaScript (not TypeScript) |
+| Styling | Tailwind CSS |
+| Database and authentication | Supabase (PostgreSQL + Supabase Auth) |
+| Version control | Git and GitHub |
+| Deployment | Netlify |
+
+## User roles and permissions
+
+| Action | Employee | Manager |
+| --- | --- | --- |
+| Register, log in, log out | Yes | Yes |
+| Create use cases | Yes | Yes |
+| View use cases | Own only | All |
+| Edit and delete own use cases | Yes | Yes |
+| View status and manager comments | Own use cases | All use cases |
+| Change status, add and edit manager comments | **No** | Yes |
+| See the author's name on each use case | Not applicable | Yes |
+| Filter by department and status | No | Yes |
+| Access the analytics dashboard | No | Yes |
+
+Every new account starts as an employee. Users must never be able to choose or change their own role. Manager roles are assigned manually in Supabase.
+
+## Feature requirements
+
+### Authentication
+
+- The sign-up form asks for full name, department, email, and password.
+- Unauthenticated users are redirected to the login page.
+- The sign-up form needs the department list before the user is logged in. Allow read-only access to department IDs and names without logging in. Do not expose any other table or column this way.
+
+### Use case form
+
+| Field | Rules |
+| --- | --- |
+| Title | Required |
+| Problem it solves | Required, multiline text |
+| AI tool | Dropdown: `ChatGPT`, `Claude`, `Copilot`, `Gemini`, `Other` |
+| Department | Dropdown loaded from the `departments` table |
+| Hours saved per week | Number, zero or greater, decimals allowed |
+
+Validate these rules in the form and enforce them in the database.
+
+### Use case lists
+
+- Show the newest use cases first.
+- Employees see the status and manager comment on each of their own use cases.
+
+### Manager review
+
+- Managers see all use cases, each with its author's name.
+- Managers can filter by status and by department.
+- Managers can set any of the four allowed statuses.
+- Managers can add and edit comments.
+
+### Dashboard (managers only)
+
+All four metrics are mandatory:
+
+1. Total weekly hours saved, counting only `In use` use cases.
+2. Number of use cases per status.
+3. Weekly hours saved by department, counting only `In use` use cases.
+4. Most used AI tools, counting only `In use` use cases. Ideas, rejected proposals, and use cases still in testing do not represent confirmed regular usage.
+
+### Footer
+
+- Include a link to the GitHub repository.
+
+## Business rules
+
+- Allowed status values, spelled exactly like this: `Idea`, `Testing`, `In use`, `Rejected`.
+- A new use case always starts as `Idea`.
+- **Only use cases with status `In use` count toward weekly hours saved (total and by department) and the most used AI tools.** The number of use cases per status counts all of them.
+- The application interface, code, and comments are in English.
+- Use only fictional sample data: no real people, companies, or email addresses.
+
+## Database tables _(planned)_
+
+| Table | Purpose |
+| --- | --- |
+| `departments` | List of company departments |
+| `profiles` | One row per user, linked to the Supabase Auth user: name, role, department |
+| `use_cases` | Registered AI use cases: owner, title, problem it solves, AI tool, department, weekly hours saved, status, manager comment, creation date |
+
+Exact columns are defined in the migrations, which are the source of truth for the database structure.
+
+### Departments
+
+The `departments` table contains exactly these fictional company departments:
+
+- B2B Sales
+- B2C Sales
+- Marketing
+- Finance
+- Human Resources
+- IT
+- Customer Support
+- Legal
+
+### Sample data
+
+Provide at least 10 fictional use cases across at least 3 departments. Include all four statuses so that every dashboard metric can be checked.
+
+## Folder structure _(planned)_
+
+```text
+ai-use-case-tracker/
+├── .claude/
+│   └── skills/           # Custom Claude Code skills (at least one)
+├── public/               # Static files, such as the favicon
+│   └── _redirects        # Netlify rule that makes page links work
+├── src/
+│   ├── components/       # Reusable interface pieces (buttons, forms, tables)
+│   ├── context/          # Shared state, such as the logged-in user
+│   ├── lib/              # Supabase client and helper functions
+│   ├── pages/            # One component per screen
+│   ├── App.jsx           # Root component and routes
+│   ├── index.css         # Tailwind entry point
+│   └── main.jsx          # Application entry point
+├── supabase/
+│   ├── migrations/       # SQL files that build the database, in order
+│   └── seed.sql          # Fictional sample data
+├── .env                  # Local settings, NEVER committed
+├── .env.example          # Template listing the required variables
+├── CLAUDE.md
+├── index.html
+├── package.json
+├── README.md
+└── vite.config.js
+```
+
+## Development commands _(planned)_
+
+Requires Node.js (LTS version), which includes npm. These commands work only after the Vite project has been created.
+
+| Command | What it does |
+| --- | --- |
+| `npm install` | Installs the project's dependencies |
+| `npm run dev` | Starts the app locally |
+| `npm run build` | Creates the production version in `dist/` |
+| `npm run preview` | Previews the production version locally |
+| `npm run lint` | Checks the code for common mistakes |
+
+Run the lint and build checks after code changes, once these scripts exist in `package.json`.
+
+## Deployment _(planned)_
+
+- Deploy on Netlify, connected to the GitHub repository. Every merge into `main` deploys automatically.
+- Netlify settings: build command `npm run build`, publish directory `dist`.
+- Add the two frontend environment variables listed under [Secrets](#secrets) in Netlify. Never store secret or `service_role` keys there.
+- `public/_redirects` must contain this exact line, so that opening or refreshing any page works:
+
+  ```text
+  /* /index.html 200
+  ```
+
+- In Supabase, set the Site URL to the Netlify URL.
+- In Supabase, disable email confirmation. This is acceptable only because this is an academic project.
+
+### Demo manager account
+
+- Display the credentials of a dedicated demo manager account on the login page, so that evaluators can log in.
+- These credentials are public, and are the only exception to the rule against publishing credentials. Use a fictional identity and a password that is not used anywhere else.
+- Anyone can use this account to view all use cases and change statuses and comments, so the database must contain only fictional data.
+
+## Security rules
+
+### Database permissions
+
+- Enable Row Level Security (RLS) on **every** table, in the same migration that creates it.
+- Enforce every permission in the database. Hiding a button in React improves the interface but is not security.
+- RLS policies decide which **rows** a user can access, not which **columns**. Employees can update their own use cases, so add a separate database protection (such as a trigger or column privileges) that stops them changing `status` and the manager comment. Apply it to inserts as well as updates.
+- Protect the `role` column in `profiles` the same way. Never take a role from sign-up data sent by the browser.
+- Before implementing a trigger or database function for protected fields, explain the available protection options to the project owner in simple language and let them choose.
+- Test each policy as an employee and as a manager, including actions that should be refused.
+
+### Secrets
+
+- Never commit `.env`. Commit `.env.example` with variable names and empty values.
+- Frontend variables (these names are required by the assignment):
+  - `VITE_SUPABASE_URL`
+  - `VITE_SUPABASE_ANON_KEY`
+- Every variable starting with `VITE_` is included in the public website. Use only the Supabase public client key in `VITE_SUPABASE_ANON_KEY`. Supabase may label it "publishable" or "anon". It is designed to be public and relies on RLS for protection.
+- **Never** use a Supabase secret or `service_role` key in frontend code, a `VITE_` variable, Netlify, or Git. These keys bypass RLS.
+- If a secret is ever committed, replace it in Supabase immediately. Deleting it from the code is not enough, because it stays in the Git history.
+
+### Migrations
+
+- Store every database change as a SQL file in `supabase/migrations/`, named `YYYYMMDDHHMMSS_short_description.sql`.
+- Once a migration has been applied to the shared database, do not edit it. Add a new one instead.
+
+## Git workflow
+
+`main` must always be deployable. Do not commit directly to it.
+
+1. Update main: `git switch main`, then `git pull`.
+2. Create a branch for one feature: `git switch -c feature/short-name`.
+3. Make small commits with clear messages, for example `Add login form`.
+4. Before pushing, check that `npm run lint` and `npm run build` succeed, and that no secrets are included.
+5. Push the branch: `git push -u origin feature/short-name`.
+6. Open a pull request on GitHub, review it, and merge it into `main`.
+7. Delete the merged branch.
+
+Branch prefixes: `feature/` for features, `fix/` for bug fixes, `docs/` for documentation, `chore/` for setup and maintenance.
+
+## Checks before submission
+
+- [ ] The application works with an employee account and with a manager account.
+- [ ] Employees cannot view, edit, or delete other employees' use cases.
+- [ ] Employees cannot change the status, the manager comment, or their own role, even with requests sent directly to Supabase instead of through the interface.
+- [ ] Unauthenticated users are redirected to the login page.
+- [ ] All four dashboard metrics match the sample data.
+- [ ] Opening and refreshing an inner page works on the Netlify site.
+- [ ] The demo manager credentials on the login page work.
+- [ ] The footer link opens the GitHub repository.
+- [ ] No secret keys are in the code, the Git history, or Netlify.
+
+## Custom Claude Code skill _(planned)_
+
+The project must create and use at least one custom skill, stored at `.claude/skills/<skill-name>/SKILL.md`. Document its name and purpose here once it exists.
