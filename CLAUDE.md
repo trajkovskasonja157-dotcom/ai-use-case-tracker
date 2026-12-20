@@ -8,7 +8,7 @@ A web application where employees of a **fictional telecommunications company** 
 
 This is a student project for the Brainster AI Implementers Academy.
 
-**Current state:** the technical foundation is ready (Vite, React, Tailwind CSS, ESLint, and an initial homepage). Supabase, authentication, and business features are not implemented yet. Sections marked _(planned)_ describe the target; update them as the project is built.
+**Current state:** the technical foundation is ready (Vite, React, Tailwind CSS, ESLint, and an initial homepage). The Supabase database is set up: all three migrations are applied, and the security tests pass. Authentication and business features are not implemented yet. Sections marked _(planned)_ describe the target; update them as the project is built.
 
 ## Working with the project owner
 
@@ -36,7 +36,9 @@ This is a student project for the Brainster AI Implementers Academy.
 | Register, log in, log out | Yes | Yes |
 | Create use cases | Yes | Yes |
 | View use cases | Own only | All |
-| Edit and delete own use cases | Yes | Yes |
+| Edit and delete own use cases | Yes, in any status (DEC-005) | Yes |
+| Edit title, problem, AI tool, department, or hours of others' use cases | No | No |
+| Delete others' use cases | No | No |
 | View status and manager comments | Own use cases | All use cases |
 | Change status, add and edit manager comments | **No** | Yes |
 | See the author's name on each use case | Not applicable | Yes |
@@ -61,7 +63,7 @@ Every new account starts as an employee. Users must never be able to choose or c
 | Problem it solves | Required, multiline text |
 | AI tool | Required, dropdown: `ChatGPT`, `Claude`, `Copilot`, `Gemini`, `Other` |
 | Department | Required, dropdown loaded from the `departments` table |
-| Hours saved per week | Required number. Zero and positive decimals are allowed; negative and empty values are not |
+| Hours saved per week | Required number. Zero and positive decimals are allowed, with no upper limit. Negative, empty, and non-finite values are not allowed (DEC-004) |
 
 The manager comment is optional. Only managers can enter or edit it, so it is not part of the employee's form.
 
@@ -84,6 +86,7 @@ These rules apply to both the sign-up form and the use case form (DEC-001):
 - Show the newest use cases first.
 - The employee's list, "My Use Cases", must display the title, AI tool, hours saved per week, and status of each use case.
 - Employees must also be able to see the manager comment on each of their own use cases.
+- Employees can edit their own use cases in any status, including `In use`. Editing never changes the status automatically (DEC-005).
 
 ### Manager review
 
@@ -136,8 +139,10 @@ Decisions approved by the project owner. Do not change them without the owner's 
 | DEC-001 | Mandatory fields | All sign-up and use case form fields are required; only the manager comment is optional. Hours saved must be zero or greater. Whitespace-only text is rejected. Rules are enforced in the interface and in the database or authentication layer. See [Authentication](#authentication), [Use case form](#use-case-form), and [Validation](#validation). | Approved |
 | DEC-002 | Department selection | A new use case starts with the department from the user's profile, and the user can change it without affecting the profile. Dashboard calculations use the department stored on the use case. See [Use case form](#use-case-form) and [Dashboard](#dashboard-managers-only). | Approved |
 | DEC-003 | Visual Design and UI Identity | The application follows a modern corporate AI visual identity combining navy blue, royal blue, white, light blue, and subtle violet accents, a 3D infinity illustration with telecommunications imagery, professional outline icons, rounded cards, and subtle shadows. It applies consistently to all screens. See [Visual design](#visual-design). | Approved |
+| DEC-004 | Weekly hours validation | Hours saved per week must be zero or greater, and decimals are allowed. There is no upper limit. Negative, empty, and non-finite values are rejected. See [Use case form](#use-case-form). | Approved |
+| DEC-005 | Editing approved use cases | Employees can edit their own use cases in any status, including `In use`, and editing does not change the status. Only managers can change the status and manager comment. See [Use case lists](#use-case-lists) and [Database permissions](#database-permissions). | Approved |
 
-## Database tables _(planned)_
+## Database tables
 
 | Table | Purpose |
 | --- | --- |
@@ -145,7 +150,7 @@ Decisions approved by the project owner. Do not change them without the owner's 
 | `profiles` | One row per user, linked to the Supabase Auth user |
 | `use_cases` | Registered AI use cases |
 
-Use the exact column names and data types below. "Required" means that the database rejects empty values and, for text, values containing only whitespace. Once the migrations exist, they are the source of truth and must match this section.
+Use the exact column names and data types below. "Required" means that the database rejects empty values and, for text, values containing only whitespace. The migrations in `supabase/migrations/` are the source of truth and must match this section.
 
 ### `departments` columns
 
@@ -174,7 +179,7 @@ Use the exact column names and data types below. "Required" means that the datab
 | `problem` | `text` | Required |
 | `ai_tool` | `text` | Required, one of the values listed under [Use case form](#use-case-form) |
 | `department_id` | `uuid` | Required, references `departments`; independent of the author's profile department |
-| `hours_saved_per_week` | `numeric` | Required, zero or greater |
+| `hours_saved_per_week` | `numeric` | Required, finite, zero or greater, no upper limit |
 | `status` | `text` | One of the four allowed statuses, default `Idea` |
 | `manager_comment` | `text` | Optional |
 | `created_at` | `timestamptz` | Default `now()` |
@@ -215,9 +220,10 @@ ai-use-case-tracker/
 │   ├── App.jsx           # Root component and routes
 │   ├── index.css         # Tailwind entry point
 │   └── main.jsx          # Application entry point
-├── supabase/             # (planned)
+├── supabase/
 │   ├── migrations/       # SQL files that build the database, in order
-│   └── seed.sql          # Fictional sample data
+│   ├── tests/            # Database security tests, not migrations
+│   └── seed.sql          # (planned) Fictional sample data
 ├── .env                  # Local settings, NEVER committed
 ├── .env.example          # Template listing the required variables
 ├── CLAUDE.md
@@ -278,7 +284,8 @@ Run the lint and build checks after code changes.
 - Enforce every permission in the database. Hiding a button in React improves the interface but is not security.
 - RLS policies decide which **rows** a user can access, not which **columns**. Employees can update their own use cases, so `status` and `manager_comment` need separate protection. The assignment requires a database trigger or database function for this. Apply it to inserts as well as updates.
 - Protect the `role` column in `profiles` in the database as well. Never take a role from sign-up data sent by the browser.
-- Before implementing the protection for these fields, explain the available trigger and function options to the project owner in simple language and let them choose.
+- Approved approach: RLS decides which rows a user can access, and triggers with supporting functions protect the columns. Explain the options to the project owner in simple language before changing this approach.
+- Keep privileged (`SECURITY DEFINER`) functions in the `private` schema, with `search_path = ''` and only the execute permissions they need. Never expose this schema through the Supabase API.
 - Test each policy as an employee and as a manager, including actions that should be refused.
 
 ### Secrets
@@ -295,6 +302,24 @@ Run the lint and build checks after code changes.
 
 - Store every database change as a SQL file in `supabase/migrations/`, named `YYYYMMDDHHMMSS_short_description.sql`.
 - Once a migration has been applied to the shared database, do not edit it. Add a new one instead.
+- Migrations are applied manually, in filename order, in the Supabase SQL Editor.
+
+Applied migrations:
+
+| Order | File | Purpose |
+| --- | --- | --- |
+| 1 | `20261220180000_create_tables.sql` | Tables, relationships, validation rules, and RLS enabled |
+| 2 | `20261220180100_add_security.sql` | Permissions, RLS policies, protective triggers, and automatic employee profiles |
+| 3 | `20261220180200_add_departments.sql` | The eight approved departments |
+
+### Security tests
+
+- `supabase/tests/security_tests.sql` tests the permissions of visitors, employees, and managers, the sign-up trigger, the protected fields, and the validation rules.
+- Run the whole file in the Supabase SQL Editor with the `postgres` role. It runs in a transaction that ends with `ROLLBACK`, so no test data remains.
+- The first result row is the summary, and failed tests are listed next.
+- Run it again after every database change, and add tests for new rules.
+- Last result: 73 of 73 tests passed on 2026-12-20, after all three migrations were applied.
+- Sign-up is tested directly in the database. Test it again through Supabase Auth in the authentication phase.
 
 ## Git workflow
 
