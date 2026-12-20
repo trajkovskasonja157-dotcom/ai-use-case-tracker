@@ -8,7 +8,7 @@ A web application where employees of a **fictional telecommunications company** 
 
 This is a student project for the Brainster AI Implementers Academy.
 
-**Current state:** planning. No application code exists yet. Sections marked _(planned)_ describe the target; update them as the project is built.
+**Current state:** the technical foundation is ready (Vite, React, Tailwind CSS, ESLint, and an initial homepage). Supabase, authentication, and business features are not implemented yet. Sections marked _(planned)_ describe the target; update them as the project is built.
 
 ## Working with the project owner
 
@@ -105,6 +105,20 @@ All four metrics are mandatory:
 
 - Include a link to the GitHub repository.
 
+### Visual design
+
+The approved visual identity (DEC-003) applies to every application screen:
+
+- **Style:** modern corporate AI platform for a telecommunications company.
+- **Colors:** navy text, royal blue as the primary color, white and light blue backgrounds, subtle violet and cyan accents. Use the design tokens in `src/index.css` instead of new color values.
+- **Illustration:** 3D infinity symbol with telecommunications imagery, stored at `public/hero-infinity.png`. Keep its proportions and keep the symbol fully visible.
+- **Components:** rounded cards with subtle shadows and blue outline icons. Reuse the components in `src/components/`.
+- **Layout:** responsive, without horizontal scrolling, and with accessible color contrast.
+
+The design reference shows **Sign in** and **Create account** buttons. Add them in the `feature/auth` phase, when they work. Until then, do not show non-functional buttons.
+
+Before implementing a new screen or a significant visual change, present the proposed layout and design to the project owner for review.
+
 ## Business rules
 
 - Allowed status values, spelled exactly like this: `Idea`, `Testing`, `In use`, `Rejected`.
@@ -121,6 +135,7 @@ Decisions approved by the project owner. Do not change them without the owner's 
 | --- | --- | --- | --- |
 | DEC-001 | Mandatory fields | All sign-up and use case form fields are required; only the manager comment is optional. Hours saved must be zero or greater. Whitespace-only text is rejected. Rules are enforced in the interface and in the database or authentication layer. See [Authentication](#authentication), [Use case form](#use-case-form), and [Validation](#validation). | Approved |
 | DEC-002 | Department selection | A new use case starts with the department from the user's profile, and the user can change it without affecting the profile. Dashboard calculations use the department stored on the use case. See [Use case form](#use-case-form) and [Dashboard](#dashboard-managers-only). | Approved |
+| DEC-003 | Visual Design and UI Identity | The application follows a modern corporate AI visual identity combining navy blue, royal blue, white, light blue, and subtle violet accents, a 3D infinity illustration with telecommunications imagery, professional outline icons, rounded cards, and subtle shadows. It applies consistently to all screens. See [Visual design](#visual-design). | Approved |
 
 ## Database tables _(planned)_
 
@@ -182,37 +197,41 @@ The `departments` table contains exactly these fictional company departments:
 
 Provide at least 10 fictional use cases across at least 3 departments. Include all four statuses so that every dashboard metric can be checked.
 
-## Folder structure _(planned)_
+## Folder structure
+
+Items marked _(planned)_ do not exist yet. Create them when they are first needed.
 
 ```text
 ai-use-case-tracker/
 ├── .claude/
-│   └── skills/           # Custom Claude Code skills (at least one)
-├── public/               # Static files, such as the favicon
+│   └── skills/           # (planned) Custom Claude Code skills (at least one)
+├── public/               # Static files, such as the favicon and images
 │   └── _redirects        # Netlify rule that makes page links work
 ├── src/
 │   ├── components/       # Reusable interface pieces (buttons, forms, tables)
-│   ├── context/          # Shared state, such as the logged-in user
-│   ├── lib/              # Supabase client and helper functions
+│   ├── context/          # (planned) Shared state, such as the logged-in user
+│   ├── lib/              # (planned) Supabase client and helper functions
 │   ├── pages/            # One component per screen
 │   ├── App.jsx           # Root component and routes
 │   ├── index.css         # Tailwind entry point
 │   └── main.jsx          # Application entry point
-├── supabase/
+├── supabase/             # (planned)
 │   ├── migrations/       # SQL files that build the database, in order
 │   └── seed.sql          # Fictional sample data
 ├── .env                  # Local settings, NEVER committed
 ├── .env.example          # Template listing the required variables
 ├── CLAUDE.md
+├── eslint.config.js      # Lint rules
 ├── index.html
-├── package.json
+├── package.json          # Dependencies and npm scripts
+├── package-lock.json     # Exact dependency versions, always committed
 ├── README.md
-└── vite.config.js
+└── vite.config.js        # Vite, React, and Tailwind CSS plugins
 ```
 
-## Development commands _(planned)_
+## Development commands
 
-Requires Node.js (LTS version), which includes npm. These commands work only after the Vite project has been created.
+Requires Node.js (LTS version), which includes npm. Run `npm install` once before using the other commands.
 
 | Command | What it does |
 | --- | --- |
@@ -222,7 +241,7 @@ Requires Node.js (LTS version), which includes npm. These commands work only aft
 | `npm run preview` | Previews the production version locally |
 | `npm run lint` | Checks the code for common mistakes |
 
-Run the lint and build checks after code changes, but only once these scripts exist in `package.json`.
+Run the lint and build checks after code changes.
 
 ### Local environment: Windows PowerShell
 
@@ -284,7 +303,7 @@ Run the lint and build checks after code changes, but only once these scripts ex
 1. Update main: `git switch main`, then `git pull`.
 2. Create a branch for one feature: `git switch -c feature/short-name`.
 3. Make small commits with clear messages, for example `Add login form`.
-4. Before pushing, check that no secrets are included and, once the scripts exist, that `npm run lint` and `npm run build` succeed.
+4. Before pushing, check that no secrets are included and that `npm run lint` and `npm run build` succeed.
 5. Push the branch: `git push -u origin feature/short-name`.
 6. Open a pull request on GitHub, review it, and merge it into `main`.
 7. Delete the merged branch.
