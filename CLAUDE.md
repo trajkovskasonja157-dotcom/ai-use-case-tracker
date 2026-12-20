@@ -49,7 +49,7 @@ Every new account starts as an employee. Users must never be able to choose or c
 
 ### Authentication
 
-- The sign-up form asks for full name, department, email, and password.
+- The sign-up form asks for full name, department, email, and password. All four are required (DEC-001).
 - Unauthenticated users are redirected to the login page.
 - The sign-up form needs the department list before the user is logged in. Allow read-only access to department IDs and names without logging in. Do not expose any other table or column this way.
 
@@ -59,16 +59,31 @@ Every new account starts as an employee. Users must never be able to choose or c
 | --- | --- |
 | Title | Required |
 | Problem it solves | Required, multiline text |
-| AI tool | Dropdown: `ChatGPT`, `Claude`, `Copilot`, `Gemini`, `Other` |
-| Department | Dropdown loaded from the `departments` table |
-| Hours saved per week | Number, zero or greater, decimals allowed |
+| AI tool | Required, dropdown: `ChatGPT`, `Claude`, `Copilot`, `Gemini`, `Other` |
+| Department | Required, dropdown loaded from the `departments` table |
+| Hours saved per week | Required number. Zero and positive decimals are allowed; negative and empty values are not |
 
-Validate these rules in the form and enforce them in the database.
+The manager comment is optional. Only managers can enter or edit it, so it is not part of the employee's form.
+
+Department selection (DEC-002):
+
+- When creating a use case, preselect the department from the logged-in user's profile. The user can choose a different one.
+- When editing a use case, show its previously saved department, not the one from the profile.
+- Changing the department of a use case must not change the department in the user's profile.
+
+### Validation
+
+These rules apply to both the sign-up form and the use case form (DEC-001):
+
+- Required text fields must not contain only whitespace.
+- Enforce every rule twice: in the user interface, so that users get a clear message, and in the layer that stores the data, so that the rules cannot be bypassed.
+- Supabase Auth enforces email and password. The database enforces all other fields, including full name and department at sign-up.
 
 ### Use case lists
 
 - Show the newest use cases first.
-- Employees see the status and manager comment on each of their own use cases.
+- The employee's list, "My Use Cases", must display the title, AI tool, hours saved per week, and status of each use case.
+- Employees must also be able to see the manager comment on each of their own use cases.
 
 ### Manager review
 
@@ -83,7 +98,7 @@ All four metrics are mandatory:
 
 1. Total weekly hours saved, counting only `In use` use cases.
 2. Number of use cases per status.
-3. Weekly hours saved by department, counting only `In use` use cases.
+3. Weekly hours saved by department, counting only `In use` use cases. Use the department stored on the use case, not the one in the author's profile (DEC-002).
 4. Most used AI tools, counting only `In use` use cases. Ideas, rejected proposals, and use cases still in testing do not represent confirmed regular usage.
 
 ### Footer
@@ -98,15 +113,57 @@ All four metrics are mandatory:
 - The application interface, code, and comments are in English.
 - Use only fictional sample data: no real people, companies, or email addresses.
 
+## Business Decision Log
+
+Decisions approved by the project owner. Do not change them without the owner's approval. The detailed rules are in the linked sections.
+
+| Decision ID | Decision name | Approved decision | Status |
+| --- | --- | --- | --- |
+| DEC-001 | Mandatory fields | All sign-up and use case form fields are required; only the manager comment is optional. Hours saved must be zero or greater. Whitespace-only text is rejected. Rules are enforced in the interface and in the database or authentication layer. See [Authentication](#authentication), [Use case form](#use-case-form), and [Validation](#validation). | Approved |
+| DEC-002 | Department selection | A new use case starts with the department from the user's profile, and the user can change it without affecting the profile. Dashboard calculations use the department stored on the use case. See [Use case form](#use-case-form) and [Dashboard](#dashboard-managers-only). | Approved |
+
 ## Database tables _(planned)_
 
 | Table | Purpose |
 | --- | --- |
 | `departments` | List of company departments |
-| `profiles` | One row per user, linked to the Supabase Auth user: name, role, department |
-| `use_cases` | Registered AI use cases: owner, title, problem it solves, AI tool, department, weekly hours saved, status, manager comment, creation date |
+| `profiles` | One row per user, linked to the Supabase Auth user |
+| `use_cases` | Registered AI use cases |
 
-Exact columns are defined in the migrations, which are the source of truth for the database structure.
+Use the exact column names and data types below. "Required" means that the database rejects empty values and, for text, values containing only whitespace. Once the migrations exist, they are the source of truth and must match this section.
+
+### `departments` columns
+
+| Column | Type | Rules |
+| --- | --- | --- |
+| `id` | `uuid` | Primary key |
+| `name` | `text` | One of the names listed under [Departments](#departments) |
+
+### `profiles` columns
+
+| Column | Type | Rules |
+| --- | --- | --- |
+| `id` | `uuid` | Primary key, references `auth.users` |
+| `full_name` | `text` | Required |
+| `department_id` | `uuid` | Required, references `departments` |
+| `role` | `text` | `employee` or `manager`, default `employee` |
+| `created_at` | `timestamptz` | Default `now()` |
+
+### `use_cases` columns
+
+| Column | Type | Rules |
+| --- | --- | --- |
+| `id` | `uuid` | Primary key |
+| `user_id` | `uuid` | References `profiles`; the author of the use case |
+| `title` | `text` | Required |
+| `problem` | `text` | Required |
+| `ai_tool` | `text` | Required, one of the values listed under [Use case form](#use-case-form) |
+| `department_id` | `uuid` | Required, references `departments`; independent of the author's profile department |
+| `hours_saved_per_week` | `numeric` | Required, zero or greater |
+| `status` | `text` | One of the four allowed statuses, default `Idea` |
+| `manager_comment` | `text` | Optional |
+| `created_at` | `timestamptz` | Default `now()` |
+| `updated_at` | `timestamptz` | Updated automatically by the database on every change |
 
 ### Departments
 
@@ -165,7 +222,14 @@ Requires Node.js (LTS version), which includes npm. These commands work only aft
 | `npm run preview` | Previews the production version locally |
 | `npm run lint` | Checks the code for common mistakes |
 
-Run the lint and build checks after code changes, once these scripts exist in `package.json`.
+Run the lint and build checks after code changes, but only once these scripts exist in `package.json`.
+
+### Local environment: Windows PowerShell
+
+- Node.js and npm are installed on the owner's computer.
+- The PowerShell execution policy blocks `npm.ps1`. In Windows PowerShell, use `npm.cmd` and `npx.cmd` instead of `npm` and `npx`, for example `npm.cmd run dev`.
+- Do not change the Windows execution policy.
+- Keep the standard `npm` commands for Netlify, `package.json` scripts, and other compatible environments.
 
 ## Deployment _(planned)_
 
@@ -193,14 +257,14 @@ Run the lint and build checks after code changes, once these scripts exist in `p
 
 - Enable Row Level Security (RLS) on **every** table, in the same migration that creates it.
 - Enforce every permission in the database. Hiding a button in React improves the interface but is not security.
-- RLS policies decide which **rows** a user can access, not which **columns**. Employees can update their own use cases, so add a separate database protection (such as a trigger or column privileges) that stops them changing `status` and the manager comment. Apply it to inserts as well as updates.
-- Protect the `role` column in `profiles` the same way. Never take a role from sign-up data sent by the browser.
-- Before implementing a trigger or database function for protected fields, explain the available protection options to the project owner in simple language and let them choose.
+- RLS policies decide which **rows** a user can access, not which **columns**. Employees can update their own use cases, so `status` and `manager_comment` need separate protection. The assignment requires a database trigger or database function for this. Apply it to inserts as well as updates.
+- Protect the `role` column in `profiles` in the database as well. Never take a role from sign-up data sent by the browser.
+- Before implementing the protection for these fields, explain the available trigger and function options to the project owner in simple language and let them choose.
 - Test each policy as an employee and as a manager, including actions that should be refused.
 
 ### Secrets
 
-- Never commit `.env`. Commit `.env.example` with variable names and empty values.
+- Never commit `.env`. Make sure it stays listed in `.gitignore`. Commit `.env.example` with variable names and empty values.
 - Frontend variables (these names are required by the assignment):
   - `VITE_SUPABASE_URL`
   - `VITE_SUPABASE_ANON_KEY`
@@ -220,7 +284,7 @@ Run the lint and build checks after code changes, once these scripts exist in `p
 1. Update main: `git switch main`, then `git pull`.
 2. Create a branch for one feature: `git switch -c feature/short-name`.
 3. Make small commits with clear messages, for example `Add login form`.
-4. Before pushing, check that `npm run lint` and `npm run build` succeed, and that no secrets are included.
+4. Before pushing, check that no secrets are included and, once the scripts exist, that `npm run lint` and `npm run build` succeed.
 5. Push the branch: `git push -u origin feature/short-name`.
 6. Open a pull request on GitHub, review it, and merge it into `main`.
 7. Delete the merged branch.
@@ -229,16 +293,48 @@ Branch prefixes: `feature/` for features, `fix/` for bug fixes, `docs/` for docu
 
 ## Checks before submission
 
-- [ ] The application works with an employee account and with a manager account.
+Perform all final acceptance tests on the live Netlify site, in a private or incognito browser window, with both an employee account and a manager account.
+
+### Site and authentication
+
+- [ ] The live Netlify URL opens over HTTPS without errors.
+- [ ] Registration, login, and logout work correctly.
+- [ ] Unauthenticated users are redirected to the login page.
+- [ ] Opening or refreshing any application page does not return a 404 error.
+- [ ] The footer link opens the correct GitHub repository.
+
+### Employee
+
+- [ ] A new use case appears in the employee's list with status `Idea`.
+- [ ] Sign-up and use case forms reject empty required fields and whitespace-only text, and the use case form rejects negative hours.
+- [ ] A new use case preselects the department from the user's profile. Changing it does not change the profile, and editing shows the saved department.
+- [ ] Employees can edit and delete their own use cases.
+- [ ] Employees can see statuses and comments updated by a manager.
+
+### Manager
+
+- [ ] The demo manager credentials on the login page work, and the demo manager can see all use cases.
+- [ ] Managers can filter by department and by status.
+- [ ] Managers can change the status and add or edit comments.
+- [ ] All four dashboard metrics match the database records.
+
+### Security
+
 - [ ] Employees cannot view, edit, or delete other employees' use cases.
 - [ ] Employees cannot change the status, the manager comment, or their own role, even with requests sent directly to Supabase instead of through the interface.
-- [ ] Unauthenticated users are redirected to the login page.
-- [ ] All four dashboard metrics match the sample data.
-- [ ] Opening and refreshing an inner page works on the Netlify site.
-- [ ] The demo manager credentials on the login page work.
-- [ ] The footer link opens the GitHub repository.
 - [ ] No secret keys are in the code, the Git history, or Netlify.
+
+### Submission
+
+- [ ] The custom Claude Code skill has been used and is in the GitHub repository.
+- [ ] The Supabase project is active and will remain active during grading. Supabase can pause inactive free projects, so check it regularly until grading is finished.
 
 ## Custom Claude Code skill _(planned)_
 
-The project must create and use at least one custom skill, stored at `.claude/skills/<skill-name>/SKILL.md`. Document its name and purpose here once it exists.
+At least one custom skill must be:
+
+1. Created at `.claude/skills/<skill-name>/SKILL.md`.
+2. Used at least once during development.
+3. Committed to the GitHub repository.
+
+Document its name, its purpose, and when it was used here once it exists.
