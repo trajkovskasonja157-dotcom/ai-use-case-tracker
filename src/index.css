@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+
+/* Design tokens (DEC-003). Each color becomes a Tailwind class, for example text-navy. */
+@theme {
+  --color-navy: #0a1445;
+  --color-royal: #0b4be6;
+  --color-violet: #7c3aed;
+  --color-ice: #f3f7ff;
+  --color-sky-soft: #dfebff;
+  --color-line: #c9dafb;
+  --color-periwinkle: #c3d1ff;
+  --shadow-card: 0 6px 20px -6px rgb(11 75 230 / 0.18);
+}
+
+/* Fades the edges of the hero illustration into the page background. */
+@utility hero-image-mask {
+  /* Stacked layout: the image spans the full width, so fade the top and bottom. */
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    rgb(0 0 0 / 0.35) 7%,
+    rgb(0 0 0 / 0.8) 15%,
+    black 24%,
+    black 86%,
+    transparent
+  );
+
+  /* Two-column layout: fade the left side and the bottom. */
+  @variant lg {
+    mask-image:
+      linear-gradient(
+        to right,
+        transparent,
+        rgb(0 0 0 / 0.15) 8%,
+        rgb(0 0 0 / 0.55) 18%,
+        rgb(0 0 0 / 0.9) 28%,
+        black 36%
+      ),
+      linear-gradient(to bottom, black 80%, transparent 90%);
+    mask-composite: intersect;
+  }
+}
