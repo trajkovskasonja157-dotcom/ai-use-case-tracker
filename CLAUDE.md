@@ -8,7 +8,7 @@ A web application where employees of a **fictional telecommunications company** 
 
 This is a student project for the Brainster AI Implementers Academy.
 
-**Current state:** the technical foundation is ready (Vite, React, Tailwind CSS, ESLint, and an initial homepage). The Supabase database is set up: all three migrations are applied, and the security tests pass. Registration, sign-in, sign-out, and protected routes are implemented. Users can log, view, edit, and delete their own use cases on "My use cases". Managers can review every use case on the Review page and see the analytics dashboard. The application is live on Netlify at https://ai-use-case-tracker-st.netlify.app. The demo manager credentials on the login page are not implemented yet. Sections marked _(planned)_ describe the target; update them as the project is built.
+**Current state:** the technical foundation is ready (Vite, React, Tailwind CSS, ESLint, and an initial homepage). The Supabase database is set up: all three migrations are applied, and the security tests pass. Registration, sign-in, sign-out, and protected routes are implemented. Users can log, view, edit, and delete their own use cases on "My use cases". Managers can review every use case on the Review page and see the analytics dashboard. The application is live on Netlify at https://ai-use-case-tracker-st.netlify.app. The login page shows the demo manager login for evaluators when the demo variables are set. Sections marked _(planned)_ describe the target; update them as the project is built.
 
 ## Working with the project owner
 
@@ -52,10 +52,12 @@ Every new account starts as an employee. Users must never be able to choose or c
 ### Authentication
 
 - The sign-up form asks for full name, department, email, and password. All four are required (DEC-001).
+- The sign-up page shows this warning above the form: "This is a public demo. Use fictional information only. Do not enter personal or confidential data." (DEC-010)
 - Passwords must have at least 8 characters. The sign-up form and the Supabase Auth setting use the same minimum.
 - Unauthenticated users are redirected to the login page, and return to the requested page after signing in. The homepage is public.
 - Logged-in users who open the login or sign-up page go to their account.
 - The browser remembers the session, so refreshing a page keeps the user logged in.
+- **Sign out** ends only the session in the current browser (`signOut({ scope: 'local' })`). Evaluators share the demo manager account, so a global sign-out would end everyone else's session too (DEC-010).
 - The role is always read from the user's profile in the database. Hiding pages from employees improves the interface; the database enforces the permissions.
 - The sign-up form needs the department list before the user is logged in. Allow read-only access to department IDs and names without logging in. Do not expose any other table or column this way.
 
@@ -211,6 +213,7 @@ Decisions approved by the project owner. Do not change them without the owner's 
 | DEC-007 | Use case form page | Creating and editing a use case use a dedicated page (`/app/new`, `/app/:id/edit`) instead of a pop-up window. See [Routes](#routes) and [Use case form](#use-case-form). | Approved |
 | DEC-008 | Manager review page | Managers review use cases on a dedicated page (`/app/review`). Each card is saved with its own **Save review** button, never automatically. Managers can also review their own use cases. Only the status and manager comment are changed there. See [Manager review](#manager-review). | Approved |
 | DEC-009 | Dashboard presentation | The dashboard shows four KPI cards (hours saved per week, use cases in use, all use cases, departments using AI), lists all eight departments and all five AI tools even with zero, and ranks AI tools by number of `In use` use cases. Calculations are tested with `npm run test`. See [Dashboard](#dashboard-managers-only). | Approved |
+| DEC-010 | Demo manager login | The login page shows the demo manager login from environment variables, never from the code. A button fills in the form without signing in. Sign out ends only the current browser's session. The sign-up page warns that this is a public demo. See [Demo manager account](#demo-manager-account). | Approved |
 
 ## Database tables
 
@@ -333,7 +336,7 @@ Run the lint, test, and build checks after code changes.
 
 - Deployed on Netlify, connected to the GitHub repository. Every merge into `main` deploys automatically.
 - Netlify settings: build command `npm run build`, publish directory `dist`.
-- Add the two frontend environment variables listed under [Secrets](#secrets) in Netlify. Never store secret or `service_role` keys there.
+- Add the frontend environment variables listed under [Secrets](#secrets) in Netlify, including the two demo variables. After changing a variable, trigger a new deploy, because the values are built into the site. Never store secret or `service_role` keys there.
 - `public/_redirects` must contain this exact line, so that opening or refreshing any page works:
 
   ```text
@@ -359,6 +362,25 @@ Configured manually in the Supabase dashboard:
 - These credentials are public, and are the only exception to the rule against publishing credentials. Use a fictional identity and a password that is not used anywhere else.
 - Anyone can use this account to view all use cases and change statuses and comments, so the database must contain only fictional data.
 
+Implementation (DEC-010):
+
+- The credentials come from `VITE_DEMO_MANAGER_EMAIL` and `VITE_DEMO_MANAGER_PASSWORD` (`src/lib/demo.js`), set in `.env` and in Netlify. **Never write them in the code, the documentation, or Git.** Without both values, the card is not shown.
+- The **Demo manager access** card (`DemoLoginCard`) sits below the sign-in form and shows the email and password. **Use demo manager login** fills in the form and moves the focus to **Sign in**; it never signs in by itself.
+- The demo account is an existing fictional manager account. The project owner manages its password and the variables.
+
+Risks of public manager access, and how they are handled:
+
+| Risk | Handling |
+| --- | --- |
+| Every profile (full name, department, role) is visible. Email addresses are not, because they are not in `profiles` | Only fictional accounts; the sign-up warning |
+| Statuses and comments of every use case can be changed, which changes the dashboard | Check and restore the demo data before grading |
+| Own use cases can be created and deleted | Check before grading |
+| The password or email of the demo account can be changed through the Supabase Auth API | Check before grading and reset the password if needed. Full protection would need a database change, which requires the owner's approval |
+| One user signing out would sign out the others | Local sign-out |
+| Roles, other users' use case details, and other users' use cases cannot be changed or deleted | Already enforced by the database |
+
+Manual demo login tests passed on 2026-12-21 with the real Supabase database and the fictional demo manager account: the Demo manager access card was displayed correctly, the button filled in the login form, the manager could sign in and open Review and Dashboard, the dashboard showed 24.5 weekly hours saved, and the sign-up warning was displayed correctly. Local sign-out was confirmed by automated browser tests.
+
 ## Security rules
 
 ### Database permissions
@@ -377,6 +399,7 @@ Configured manually in the Supabase dashboard:
 - Frontend variables (these names are required by the assignment):
   - `VITE_SUPABASE_URL`
   - `VITE_SUPABASE_ANON_KEY`
+  - `VITE_DEMO_MANAGER_EMAIL` and `VITE_DEMO_MANAGER_PASSWORD` (optional): the public demo manager login. They are public by design, but are still kept out of Git so that they can be changed without a code change.
 - Every variable starting with `VITE_` is included in the public website. Use only the Supabase public client key in `VITE_SUPABASE_ANON_KEY`. Supabase may label it "publishable" or "anon". It is designed to be public and relies on RLS for protection.
 - **Never** use a Supabase secret or `service_role` key in frontend code, a `VITE_` variable, Netlify, or Git. These keys bypass RLS.
 - If a secret is ever committed, replace it in Supabase immediately. Deleting it from the code is not enough, because it stays in the Git history.

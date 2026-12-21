@@ -50,12 +50,19 @@ Every new account is an employee. Users can never choose their own role; the man
 | Hosting | Netlify |
 | Version control | Git and GitHub |
 
+## Demo access for evaluators
+
+The login page shows a **Demo manager access** card with the email and password of a fictional demo manager account. **Use demo manager login** fills in the form; then press **Sign in**. The credentials come from environment variables and are not stored in the code or in this repository.
+
+Anyone can use the demo manager account, so the application contains only fictional data, and the sign-up page asks users to enter fictional information only.
+
 ## Security
 
 - **Row Level Security** is enabled on every table. The database decides which rows each user can read or change.
 - **Database triggers** protect individual columns: only managers can change a status or manager comment, a new use case always starts as `Idea`, and nobody can change their own role.
 - The browser uses only the Supabase **publishable (anon) key**, which is designed to be public. Secret and `service_role` keys are never used in the application, Netlify, or Git.
 - `.env` is excluded from Git. `.env.example` lists the variable names without values.
+- **Sign out** ends only the session in the current browser, so people sharing the demo account do not sign each other out.
 - `supabase/tests/security_tests.sql` tests the permissions of visitors, employees, and managers.
 
 ## Run the project locally
@@ -75,12 +82,16 @@ Requirements: [Node.js](https://nodejs.org/) (LTS version, includes npm) and a S
    ```text
    VITE_SUPABASE_URL=
    VITE_SUPABASE_ANON_KEY=
+   VITE_DEMO_MANAGER_EMAIL=
+   VITE_DEMO_MANAGER_PASSWORD=
    ```
 
    | Variable | Value |
    | --- | --- |
    | `VITE_SUPABASE_URL` | The project URL |
    | `VITE_SUPABASE_ANON_KEY` | The **publishable** or **anon** key. Never a secret or `service_role` key |
+   | `VITE_DEMO_MANAGER_EMAIL` | Optional. Email of the fictional demo manager account shown on the login page |
+   | `VITE_DEMO_MANAGER_PASSWORD` | Optional. Its password: public by design, so never one used anywhere else |
 
 3. Start the application and open the address it prints (usually http://localhost:5173):
 
@@ -121,7 +132,9 @@ The live site deploys automatically from the `main` branch.
 | --- | --- |
 | Build command | `npm run build` |
 | Publish directory | `dist` |
-| Environment variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
+| Environment variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DEMO_MANAGER_EMAIL`, `VITE_DEMO_MANAGER_PASSWORD` |
+
+After changing an environment variable in Netlify, trigger a new deploy, because the values are built into the site.
 
 `public/_redirects` contains `/* /index.html 200`, so that opening or refreshing any page of the application works.
 
