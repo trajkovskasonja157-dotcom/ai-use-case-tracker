@@ -4,6 +4,7 @@ import GuestRoute from './components/GuestRoute.jsx'
 import Header from './components/Header.jsx'
 import ManagerRoute from './components/ManagerRoute.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
+import DashboardPage from './pages/DashboardPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MyUseCasesPage from './pages/MyUseCasesPage.jsx'
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="/app/:id/edit" element={<UseCaseFormPage />} />
           <Route element={<ManagerRoute />}>
             <Route path="/app/review" element={<ReviewPage />} />
+            <Route path="/app/dashboard" element={<DashboardPage />} />
           </Route>
         </Route>
 

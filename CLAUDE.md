@@ -8,7 +8,7 @@ A web application where employees of a **fictional telecommunications company** 
 
 This is a student project for the Brainster AI Implementers Academy.
 
-**Current state:** the technical foundation is ready (Vite, React, Tailwind CSS, ESLint, and an initial homepage). The Supabase database is set up: all three migrations are applied, and the security tests pass. Registration, sign-in, sign-out, and protected routes are implemented. Users can log, view, edit, and delete their own use cases on "My use cases". Managers can review every use case on the Review page. The dashboard is not implemented yet. Sections marked _(planned)_ describe the target; update them as the project is built.
+**Current state:** the technical foundation is ready (Vite, React, Tailwind CSS, ESLint, and an initial homepage). The Supabase database is set up: all three migrations are applied, and the security tests pass. Registration, sign-in, sign-out, and protected routes are implemented. Users can log, view, edit, and delete their own use cases on "My use cases". Managers can review every use case on the Review page and see the analytics dashboard. The application is live on Netlify at https://ai-use-case-tracker-st.netlify.app. The demo manager credentials on the login page are not implemented yet. Sections marked _(planned)_ describe the target; update them as the project is built.
 
 ## Working with the project owner
 
@@ -69,6 +69,7 @@ Every new account starts as an employee. Users must never be able to choose or c
 | `/app/new` | Logged-in users. Form for logging a new use case |
 | `/app/:id/edit` | Logged-in users. Form for editing one of their own use cases; other IDs show "Use case not found" |
 | `/app/review` | Managers only. Review of every use case; employees are redirected to `/app` |
+| `/app/dashboard` | Managers only. Analytics dashboard; employees are redirected to `/app` |
 | Any other path | Redirects to `/` |
 
 Use `ProtectedRoute` for pages that need a logged-in user, and `ManagerRoute` inside it for manager-only pages.
@@ -143,6 +144,31 @@ All four metrics are mandatory:
 3. Weekly hours saved by department, counting only `In use` use cases. Use the department stored on the use case, not the one in the author's profile (DEC-002).
 4. Most used AI tools, counting only `In use` use cases. Ideas, rejected proposals, and use cases still in testing do not represent confirmed regular usage.
 
+Implementation (`/app/dashboard`, `DashboardPage`), built with the [`new-dashboard-card` skill](#custom-claude-code-skill):
+
+| Card | Records counted | Rule |
+| --- | --- | --- |
+| KPI: Hours saved per week | `In use` | Sum of `hours_saved_per_week` |
+| KPI: Use cases in use | `In use` | Count, shown as "of N use cases logged" |
+| KPI: All use cases | All | Count of every use case |
+| KPI: Departments using AI | `In use` | Departments with at least one `In use` use case, "X of 8" |
+| Weekly hours saved by department (horizontal bars) | `In use` | Department stored on the use case. All departments are listed, also with 0 h. Sorted by hours, then by name |
+| Use cases by status (donut) | All | All four statuses in their fixed order, also with 0, with whole percentages that add up to 100. DEC-006 colors, with a table of names, counts, and shares |
+| Most used AI tools (ranked bars) | `In use` | All five tools, also with 0. Ranked by number of use cases, then by hours, then in the fixed tool order. Shows the count and hours for each tool |
+
+- Approved presentation decisions are recorded as DEC-009.
+- Data: `src/lib/dashboard.js` reads `status, ai_tool, hours_saved_per_week, department_id` from `use_cases` and the department names, without a user filter. RLS returns every use case only to managers. Nothing is hardcoded.
+- Calculations: pure functions in `src/lib/dashboardMetrics.js`. Hours are added in hundredths, so that 0.1 + 0.2 is exactly 0.3. Hours of a use case whose department is missing are shown as "Unknown department" instead of being dropped.
+- Allowed values are in `src/lib/useCaseOptions.js` (`AI_TOOLS`, `STATUSES`, `IN_USE`), so that the calculations and their tests do not load the Supabase client.
+- Charts are plain HTML, CSS, and SVG in `src/components/charts/`, without a chart library. Every chart has a table with the same numbers for screen readers.
+- States: a skeleton while loading; "No use cases yet." or "No use cases are in use yet." inside the cards; one error message with **Try again** if any request fails, and no partial numbers.
+- Tests: `src/lib/dashboardMetrics.test.js`, run with `npm run test`.
+- Limit: Supabase returns at most 1,000 rows per request by default. That is enough for this project; a larger company would need database-side totals.
+
+To check the numbers against the database, run the read-only queries in the skill's step 8 in the Supabase SQL Editor.
+
+Manual dashboard tests passed on 2026-12-21 with the real Supabase database: all KPI values and charts matched the demo data (24.5 weekly hours saved; B2B Sales 9 h, Marketing 6 h, Customer Support 5 h, IT 4.5 h; 5 `In use`, 2 `Testing`, 2 `Idea`, 1 `Rejected`); the numbers recalculated correctly after status changes, and the demo data was then restored to 24.5 hours; employees could not open the dashboard; and the layout worked on desktop and mobile.
+
 ### Footer
 
 - Include a link to the GitHub repository.
@@ -158,7 +184,7 @@ The approved visual identity (DEC-003) applies to every application screen:
 - **Layout:** responsive, without horizontal scrolling, and with accessible color contrast.
 - **Status colors (DEC-006):** each status has its own badge color, defined as tokens in `src/index.css` and shown by `StatusBadge`: `Idea` slate blue, `Testing` amber, `In use` green, `Rejected` red. Each badge also shows the status name, so color is never the only signal.
 
-The header shows **Sign in** and **Create account** for visitors. For logged-in users it shows a **My use cases** link, a **Review** link for managers only, the user's name and role (on wider screens), and **Sign out**. The hero shows **Sign in**, or **Go to my use cases** for logged-in users. Never show non-functional buttons.
+The header shows **Sign in** and **Create account** for visitors. For logged-in users it shows a **My use cases** link, **Review** and **Dashboard** links for managers only, the user's name and role (on wider screens), and **Sign out**. The hero shows **Sign in**, or **Go to my use cases** for logged-in users. Never show non-functional buttons.
 
 Before implementing a new screen or a significant visual change, present the proposed layout and design to the project owner for review.
 
@@ -184,6 +210,7 @@ Decisions approved by the project owner. Do not change them without the owner's 
 | DEC-006 | Status colors | The four statuses use distinct badge colors as an extension of DEC-003: `Idea` slate blue, `Testing` amber, `In use` green, `Rejected` red. See [Visual design](#visual-design). | Approved |
 | DEC-007 | Use case form page | Creating and editing a use case use a dedicated page (`/app/new`, `/app/:id/edit`) instead of a pop-up window. See [Routes](#routes) and [Use case form](#use-case-form). | Approved |
 | DEC-008 | Manager review page | Managers review use cases on a dedicated page (`/app/review`). Each card is saved with its own **Save review** button, never automatically. Managers can also review their own use cases. Only the status and manager comment are changed there. See [Manager review](#manager-review). | Approved |
+| DEC-009 | Dashboard presentation | The dashboard shows four KPI cards (hours saved per week, use cases in use, all use cases, departments using AI), lists all eight departments and all five AI tools even with zero, and ranks AI tools by number of `In use` use cases. Calculations are tested with `npm run test`. See [Dashboard](#dashboard-managers-only). | Approved |
 
 ## Database tables
 
@@ -252,7 +279,7 @@ Items marked _(planned)_ do not exist yet. Create them when they are first neede
 ```text
 ai-use-case-tracker/
 ├── .claude/
-│   └── skills/           # (planned) Custom Claude Code skills (at least one)
+│   └── skills/           # Custom Claude Code skills, such as new-dashboard-card
 ├── public/               # Static files, such as the favicon and images
 │   └── _redirects        # Netlify rule that makes page links work
 ├── src/
@@ -289,8 +316,9 @@ Requires Node.js (LTS version), which includes npm. Run `npm install` once befor
 | `npm run build` | Creates the production version in `dist/` |
 | `npm run preview` | Previews the production version locally |
 | `npm run lint` | Checks the code for common mistakes |
+| `npm run test` | Runs the calculation tests with Node's built-in test runner |
 
-Run the lint and build checks after code changes.
+Run the lint, test, and build checks after code changes.
 
 ### Local environment: Windows PowerShell
 
@@ -299,9 +327,11 @@ Run the lint and build checks after code changes.
 - Do not change the Windows execution policy.
 - Keep the standard `npm` commands for Netlify, `package.json` scripts, and other compatible environments.
 
-## Deployment _(planned)_
+## Deployment
 
-- Deploy on Netlify, connected to the GitHub repository. Every merge into `main` deploys automatically.
+**Live URL:** https://ai-use-case-tracker-st.netlify.app
+
+- Deployed on Netlify, connected to the GitHub repository. Every merge into `main` deploys automatically.
 - Netlify settings: build command `npm run build`, publish directory `dist`.
 - Add the two frontend environment variables listed under [Secrets](#secrets) in Netlify. Never store secret or `service_role` keys there.
 - `public/_redirects` must contain this exact line, so that opening or refreshing any page works:
@@ -311,6 +341,7 @@ Run the lint and build checks after code changes.
   ```
 
 - In Supabase, set the Site URL to the Netlify URL.
+- Checked on 2026-12-21: the live site opens over HTTPS, HTTP redirects to HTTPS, and opening any page directly (for example `/app/review`) works. The published JavaScript contains only the Supabase publishable key.
 - In Supabase, disable email confirmation. This is acceptable only because this is an academic project.
 
 ### Supabase settings
@@ -319,7 +350,7 @@ Configured manually in the Supabase dashboard:
 
 - **Authentication → Sign In / Providers:** email sign-in and new sign-ups enabled, email confirmation disabled.
 - **Minimum password length:** 8 characters.
-- **Authentication → URL Configuration:** Site URL `http://localhost:5173` for local development; change it to the Netlify URL when deploying.
+- **Authentication → URL Configuration:** Site URL `https://ai-use-case-tracker-st.netlify.app` for the live site; use `http://localhost:5173` only while developing locally.
 - **Manager role:** register the account through the app, then set `role` to `manager` in the `profiles` table. Accounts created directly in the dashboard are rejected, because they have no name or department.
 
 ### Demo manager account
@@ -425,7 +456,7 @@ Perform all final acceptance tests on the live Netlify site, in a private or inc
 - [ ] The custom Claude Code skill has been used and is in the GitHub repository.
 - [ ] The Supabase project is active and will remain active during grading. Supabase can pause inactive free projects, so check it regularly until grading is finished.
 
-## Custom Claude Code skill _(planned)_
+## Custom Claude Code skill
 
 At least one custom skill must be:
 
@@ -433,4 +464,9 @@ At least one custom skill must be:
 2. Used at least once during development.
 3. Committed to the GitHub repository.
 
-Document its name, its purpose, and when it was used here once it exists.
+| Name | `new-dashboard-card` |
+| --- | --- |
+| File | `.claude/skills/new-dashboard-card/SKILL.md` |
+| Purpose | Step-by-step guide for adding or changing a manager dashboard metric: metric definition and business rules, Supabase data retrieval, calculations in pure functions, manager-only access, DEC-003 and DEC-006 design, responsive and accessible charts, loading, empty, and error states, and validation with tests and read-only SQL queries |
+| How to use it | Claude Code loads it when a task matches its description, or run it with `/new-dashboard-card` |
+| Used | 2026-12-21, on `feature/dashboard`, to build all dashboard cards. Each step was followed: definitions approved first, data in `dashboard.js`, pure tested calculations in `dashboardMetrics.js`, `ManagerRoute` and a manager-only link, shared `DashboardCard` and `KpiCard` components, chart tables for screen readers, all three states, and the checks (18 unit tests, browser tests with demo-shaped data, screenshots at 320, 390, 768, and 1366 px, lint, and build) |

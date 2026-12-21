@@ -1,7 +1,6 @@
 import { supabase } from './supabase.js'
 
-export const AI_TOOLS = ['ChatGPT', 'Claude', 'Copilot', 'Gemini', 'Other']
-export const STATUSES = ['Idea', 'Testing', 'In use', 'Rejected']
+export { AI_TOOLS, STATUSES } from './useCaseOptions.js'
 
 const COLUMNS =
   'id, user_id, title, problem, ai_tool, department_id, hours_saved_per_week, ' +
