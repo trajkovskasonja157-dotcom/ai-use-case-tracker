@@ -8,7 +8,7 @@ A web application where employees of a **fictional telecommunications company** 
 
 This is a student project for the Brainster AI Implementers Academy.
 
-**Current state:** the technical foundation is ready (Vite, React, Tailwind CSS, ESLint, and an initial homepage). The Supabase database is set up: all three migrations are applied, and the security tests pass. Authentication and business features are not implemented yet. Sections marked _(planned)_ describe the target; update them as the project is built.
+**Current state:** the technical foundation is ready (Vite, React, Tailwind CSS, ESLint, and an initial homepage). The Supabase database is set up: all three migrations are applied, and the security tests pass. Registration, sign-in, sign-out, and protected routes are implemented, with a temporary "My account" page. Use case management and the dashboard are not implemented yet. Sections marked _(planned)_ describe the target; update them as the project is built.
 
 ## Working with the project owner
 
@@ -22,7 +22,7 @@ This is a student project for the Brainster AI Implementers Academy.
 
 | Area | Tool |
 | --- | --- |
-| Frontend | Vite + React |
+| Frontend | Vite + React, React Router |
 | Language | JavaScript (not TypeScript) |
 | Styling | Tailwind CSS |
 | Database and authentication | Supabase (PostgreSQL + Supabase Auth) |
@@ -52,8 +52,25 @@ Every new account starts as an employee. Users must never be able to choose or c
 ### Authentication
 
 - The sign-up form asks for full name, department, email, and password. All four are required (DEC-001).
-- Unauthenticated users are redirected to the login page.
+- Passwords must have at least 8 characters. The sign-up form and the Supabase Auth setting use the same minimum.
+- Unauthenticated users are redirected to the login page, and return to the requested page after signing in. The homepage is public.
+- Logged-in users who open the login or sign-up page go to their account.
+- The browser remembers the session, so refreshing a page keeps the user logged in.
+- The role is always read from the user's profile in the database. Hiding pages from employees improves the interface; the database enforces the permissions.
 - The sign-up form needs the department list before the user is logged in. Allow read-only access to department IDs and names without logging in. Do not expose any other table or column this way.
+
+### Routes
+
+| Path | Who can open it |
+| --- | --- |
+| `/` | Everyone |
+| `/login`, `/signup` | Visitors who are not logged in |
+| `/app` | Logged-in users. Temporary "My account" page; it becomes "My Use Cases" in the use case phase |
+| Any other path | Redirects to `/` |
+
+Use `ProtectedRoute` for pages that need a logged-in user, and `ManagerRoute` inside it for manager-only pages.
+
+Manual authentication tests passed on 2026-12-21: employee registration with automatic profile creation, loading all eight departments, sign-in, sign-out, a session that persists after a refresh, protected routes, rejection of an incorrect password, and assigning the manager role in Supabase, which the app then displays.
 
 ### Use case form
 
@@ -118,7 +135,7 @@ The approved visual identity (DEC-003) applies to every application screen:
 - **Components:** rounded cards with subtle shadows and blue outline icons. Reuse the components in `src/components/`.
 - **Layout:** responsive, without horizontal scrolling, and with accessible color contrast.
 
-The design reference shows **Sign in** and **Create account** buttons. Add them in the `feature/auth` phase, when they work. Until then, do not show non-functional buttons.
+The header shows **Sign in** and **Create account** for visitors, and the user's name, role, and **Sign out** for logged-in users. The hero shows **Sign in**, or **Go to my account** for logged-in users. Never show non-functional buttons.
 
 Before implementing a new screen or a significant visual change, present the proposed layout and design to the project owner for review.
 
@@ -214,8 +231,8 @@ ai-use-case-tracker/
 │   └── _redirects        # Netlify rule that makes page links work
 ├── src/
 │   ├── components/       # Reusable interface pieces (buttons, forms, tables)
-│   ├── context/          # (planned) Shared state, such as the logged-in user
-│   ├── lib/              # (planned) Supabase client and helper functions
+│   ├── context/          # Shared state, such as the logged-in user
+│   ├── lib/              # Supabase client and helper functions
 │   ├── pages/            # One component per screen
 │   ├── App.jsx           # Root component and routes
 │   ├── index.css         # Tailwind entry point
@@ -270,6 +287,15 @@ Run the lint and build checks after code changes.
 - In Supabase, set the Site URL to the Netlify URL.
 - In Supabase, disable email confirmation. This is acceptable only because this is an academic project.
 
+### Supabase settings
+
+Configured manually in the Supabase dashboard:
+
+- **Authentication → Sign In / Providers:** email sign-in and new sign-ups enabled, email confirmation disabled.
+- **Minimum password length:** 8 characters.
+- **Authentication → URL Configuration:** Site URL `http://localhost:5173` for local development; change it to the Netlify URL when deploying.
+- **Manager role:** register the account through the app, then set `role` to `manager` in the `profiles` table. Accounts created directly in the dashboard are rejected, because they have no name or department.
+
 ### Demo manager account
 
 - Display the credentials of a dedicated demo manager account on the login page, so that evaluators can log in.
@@ -319,7 +345,7 @@ Applied migrations:
 - The first result row is the summary, and failed tests are listed next.
 - Run it again after every database change, and add tests for new rules.
 - Last result: 73 of 73 tests passed on 2026-12-20, after all three migrations were applied.
-- Sign-up is tested directly in the database. Test it again through Supabase Auth in the authentication phase.
+- Sign-up is tested directly in the database. Sign-up through Supabase Auth was confirmed manually in the authentication phase.
 
 ## Git workflow
 

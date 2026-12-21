@@ -1,16 +1,48 @@
+import { Link } from 'react-router'
+import { useAuth } from '../context/authContext.js'
 import { LogoIcon } from './icons.jsx'
 
+const ROLE_LABELS = { employee: 'Employee', manager: 'Manager' }
+
 export default function Header() {
+  const { session, profile, isLoading, signOut } = useAuth()
+
+  let actions = null
+  if (session && profile) {
+    actions = (
+      <>
+        <p className="hidden text-right leading-tight md:block">
+          <span className="block font-semibold">{profile.full_name}</span>
+          <span className="text-sm text-slate-600">{ROLE_LABELS[profile.role]}</span>
+        </p>
+        <button type="button" onClick={signOut} className="button-secondary">
+          Sign out
+        </button>
+      </>
+    )
+  } else if (!session && !isLoading) {
+    actions = (
+      <>
+        <Link to="/login" className="px-2 py-2 font-semibold hover:text-royal">
+          Sign in
+        </Link>
+        <Link to="/signup" className="button-primary">
+          Create account
+        </Link>
+      </>
+    )
+  }
+
   return (
     <header className="border-b border-line bg-white">
-      {/* The Sign in and Create account buttons go on the right in the feature/auth phase. */}
-      <div className="mx-auto flex min-h-18 max-w-384 items-center justify-between gap-4 px-6 py-3 lg:px-12">
-        <div className="flex items-center gap-3">
+      <div className="mx-auto flex min-h-18 max-w-384 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-3 lg:px-12">
+        <Link to="/" className="flex items-center gap-3">
           <LogoIcon className="size-9 shrink-0 text-royal" />
           <span className="text-xl font-bold tracking-tight sm:text-2xl">
             AI Use-Case Tracker
           </span>
-        </div>
+        </Link>
+        {actions && <nav aria-label="Account" className="flex items-center gap-2 sm:gap-4">{actions}</nav>}
       </div>
     </header>
   )
