@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 import AuthCard from '../components/AuthCard.jsx'
 import FormAlert from '../components/FormAlert.jsx'
 import FormField from '../components/FormField.jsx'
+import { AlertCircleIcon } from '../components/icons.jsx'
 import { useAuth } from '../context/authContext.js'
 import { describedBy } from '../lib/a11y.js'
 import { fetchDepartments } from '../lib/departments.js'
@@ -80,6 +81,17 @@ export default function SignUpPage() {
 
   return (
     <AuthCard title="Create your account" subtitle="Track how AI saves you time.">
+      <p
+        role="note"
+        className="mb-6 flex items-start gap-2 rounded-lg border border-line bg-sky-soft px-4 py-3 text-sm font-medium"
+      >
+        <AlertCircleIcon className="mt-0.5 size-4 shrink-0 text-royal" />
+        <span>
+          This is a public demo. Use fictional information only. Do not enter personal or
+          confidential data.
+        </span>
+      </p>
+
       <form noValidate onSubmit={handleSubmit} className="space-y-5">
         <FormAlert>{formError}</FormAlert>
 

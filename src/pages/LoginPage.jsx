@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import AuthCard from '../components/AuthCard.jsx'
+import DemoLoginCard from '../components/DemoLoginCard.jsx'
 import FormAlert from '../components/FormAlert.jsx'
 import FormField from '../components/FormField.jsx'
 import { useAuth } from '../context/authContext.js'
 import { describedBy } from '../lib/a11y.js'
+import { demoManagerLogin } from '../lib/demo.js'
 import { validateEmail } from '../lib/validation.js'
 
 export default function LoginPage() {
@@ -14,9 +16,18 @@ export default function LoginPage() {
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const submitRef = useRef(null)
 
   function update(field) {
     return (event) => setForm({ ...form, [field]: event.target.value })
+  }
+
+  // Fills in the demo manager login. The user still presses Sign in.
+  function fillDemoLogin() {
+    setForm({ email: demoManagerLogin.email, password: demoManagerLogin.password })
+    setErrors({})
+    setFormError('')
+    submitRef.current?.focus()
   }
 
   async function handleSubmit(event) {
@@ -74,10 +85,17 @@ export default function LoginPage() {
           />
         </FormField>
 
-        <button type="submit" disabled={isSubmitting} className="button-primary w-full">
+        <button
+          ref={submitRef}
+          type="submit"
+          disabled={isSubmitting}
+          className="button-primary w-full"
+        >
           {isSubmitting ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
+
+      {demoManagerLogin && <DemoLoginCard login={demoManagerLogin} onUse={fillDemoLogin} />}
 
       <p className="mt-6 text-center text-slate-600">
         New here?{' '}

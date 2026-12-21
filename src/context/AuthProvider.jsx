@@ -65,7 +65,9 @@ export default function AuthProvider({ children }) {
     [],
   )
 
-  const signOut = useCallback(() => supabase.auth.signOut(), [])
+  // Signs out only this browser. Evaluators share the demo manager account,
+  // so a global sign-out would end everyone else's session too.
+  const signOut = useCallback(() => supabase.auth.signOut({ scope: 'local' }), [])
 
   const value = useMemo(
     () => ({
