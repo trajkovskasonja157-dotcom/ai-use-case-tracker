@@ -37,6 +37,25 @@ export function UserIcon({ className }) {
   )
 }
 
+export function ClockIcon({ className }) {
+  return (
+    <OutlineIcon className={className}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </OutlineIcon>
+  )
+}
+
+export function BuildingIcon({ className }) {
+  return (
+    <OutlineIcon className={className}>
+      <path d="M4.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 14.5 5v15.5" />
+      <path d="M14.5 9.5H18a1.5 1.5 0 0 1 1.5 1.5v9.5M3 20.5h18" />
+      <path d="M8 7.5h3M8 11h3M8 14.5h3" />
+    </OutlineIcon>
+  )
+}
+
 export function FunnelIcon({ className }) {
   return (
     <OutlineIcon className={className}>
