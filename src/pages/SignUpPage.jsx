@@ -5,7 +5,7 @@ import FormAlert from '../components/FormAlert.jsx'
 import FormField from '../components/FormField.jsx'
 import { useAuth } from '../context/authContext.js'
 import { describedBy } from '../lib/a11y.js'
-import { supabase } from '../lib/supabase.js'
+import { fetchDepartments } from '../lib/departments.js'
 import {
   MIN_PASSWORD_LENGTH,
   isBlank,
@@ -41,14 +41,10 @@ export default function SignUpPage() {
   // Visitors may read department IDs and names, and nothing else.
   useEffect(() => {
     let ignore = false
-    supabase
-      .from('departments')
-      .select('id, name')
-      .order('name')
-      .then(({ data, error }) => {
-        if (ignore) return
-        setDepartments(error ? { status: 'error', list: [] } : { status: 'ready', list: data })
-      })
+    fetchDepartments().then(({ data, error }) => {
+      if (ignore) return
+      setDepartments(error ? { status: 'error', list: [] } : { status: 'ready', list: data })
+    })
     return () => {
       ignore = true
     }

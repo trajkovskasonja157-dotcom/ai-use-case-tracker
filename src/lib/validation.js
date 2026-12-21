@@ -25,3 +25,16 @@ export function validateNewPassword(password) {
   }
   return null
 }
+
+// Accepts zero or a positive number. A comma also works as the decimal mark.
+// Returns { hours } or { error } (DEC-004).
+export function parseHours(input) {
+  const value = input.trim().replace(',', '.')
+  if (value === '') return { error: 'Enter the hours saved per week.' }
+  if (!/^(\d+(\.\d*)?|\.\d+)$/.test(value)) {
+    return { error: 'Enter zero or a positive number, for example 2.5.' }
+  }
+  const hours = Number(value)
+  if (!Number.isFinite(hours)) return { error: 'Enter a smaller number.' }
+  return { hours }
+}

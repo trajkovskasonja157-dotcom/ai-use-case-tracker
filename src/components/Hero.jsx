@@ -23,7 +23,7 @@ export default function Hero() {
             to={session ? '/app' : '/login'}
             className="button-primary mt-6 gap-2 px-6 py-3 text-lg lg:mt-7"
           >
-            {session ? 'Go to my account' : 'Sign in'}
+            {session ? 'Go to my use cases' : 'Sign in'}
             <ArrowRightIcon className="size-5" />
           </Link>
         </div>

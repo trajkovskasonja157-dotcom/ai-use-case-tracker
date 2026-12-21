@@ -3,10 +3,11 @@ import Footer from './components/Footer.jsx'
 import GuestRoute from './components/GuestRoute.jsx'
 import Header from './components/Header.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
-import AccountPage from './pages/AccountPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import MyUseCasesPage from './pages/MyUseCasesPage.jsx'
 import SignUpPage from './pages/SignUpPage.jsx'
+import UseCaseFormPage from './pages/UseCaseFormPage.jsx'
 
 export default function App() {
   return (
@@ -21,7 +22,9 @@ export default function App() {
         </Route>
 
         <Route element={<ProtectedRoute />}>
-          <Route path="/app" element={<AccountPage />} />
+          <Route path="/app" element={<MyUseCasesPage />} />
+          <Route path="/app/new" element={<UseCaseFormPage />} />
+          <Route path="/app/:id/edit" element={<UseCaseFormPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
