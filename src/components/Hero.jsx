@@ -1,4 +1,10 @@
+import { Link } from 'react-router'
+import { useAuth } from '../context/authContext.js'
+import { ArrowRightIcon } from './icons.jsx'
+
 export default function Hero() {
+  const { session } = useAuth()
+
   return (
     <section className="relative overflow-hidden bg-linear-to-b from-white via-sky-soft to-ice lg:bg-linear-to-r lg:from-white lg:via-sky-soft lg:to-periwinkle">
       <div className="mx-auto flex max-w-384 items-center px-6 pt-8 pb-2 sm:pt-10 lg:h-[clamp(19.5rem,22.75vw,32rem)] lg:px-12 lg:py-0">
@@ -13,6 +19,13 @@ export default function Hero() {
             Record how your team uses AI and see how many hours it saves across
             departments.
           </p>
+          <Link
+            to={session ? '/app' : '/login'}
+            className="button-primary mt-6 gap-2 px-6 py-3 text-lg lg:mt-7"
+          >
+            {session ? 'Go to my account' : 'Sign in'}
+            <ArrowRightIcon className="size-5" />
+          </Link>
         </div>
       </div>
 

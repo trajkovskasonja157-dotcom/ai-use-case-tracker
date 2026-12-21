@@ -12,6 +12,80 @@
   --shadow-card: 0 6px 20px -6px rgb(11 75 230 / 0.18);
 }
 
+/* Shared controls. */
+@utility button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-royal);
+  padding: --spacing(2.5) --spacing(4);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-white);
+  box-shadow: var(--shadow-card);
+  transition: background-color 150ms;
+
+  &:hover {
+    background-color: #0a3fc2;
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+}
+
+@utility button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-white);
+  padding: --spacing(2) --spacing(4);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-navy);
+  transition: background-color 150ms;
+
+  &:hover {
+    background-color: var(--color-ice);
+  }
+}
+
+@utility input {
+  display: block;
+  width: 100%;
+  border: 1px solid #94a3b8;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-white);
+  padding: --spacing(2.5) --spacing(3);
+  color: var(--color-navy);
+
+  &[aria-invalid='true'] {
+    border-color: #b91c1c;
+  }
+  &:disabled {
+    background-color: #f1f5f9;
+  }
+}
+
+@utility link {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-royal);
+  text-underline-offset: 4px;
+
+  &:hover {
+    text-decoration-line: underline;
+  }
+}
+
+/* Visible keyboard focus on every interactive element. */
+@layer base {
+  :where(a, button, input, select, textarea):focus-visible {
+    outline: 3px solid color-mix(in oklab, var(--color-royal) 45%, transparent);
+    outline-offset: 2px;
+  }
+}
+
 /* Fades the edges of the hero illustration into the page background. */
 @utility hero-image-mask {
   /* Stacked layout: the image spans the full width, so fade the top and bottom. */

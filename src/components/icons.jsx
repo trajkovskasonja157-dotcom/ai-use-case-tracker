@@ -48,6 +48,23 @@ export function BarChartIcon({ className }) {
   )
 }
 
+export function ArrowRightIcon({ className }) {
+  return (
+    <OutlineIcon className={className}>
+      <path d="M4 12h15.5M13.5 6l6 6-6 6" />
+    </OutlineIcon>
+  )
+}
+
+export function AlertCircleIcon({ className }) {
+  return (
+    <OutlineIcon className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5v5.5M12 16.5h.01" />
+    </OutlineIcon>
+  )
+}
+
 export function ArrowUpRightIcon({ className }) {
   return (
     <OutlineIcon className={className}>
