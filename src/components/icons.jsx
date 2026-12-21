@@ -28,6 +28,23 @@ export function DocumentPencilIcon({ className }) {
   )
 }
 
+export function UserIcon({ className }) {
+  return (
+    <OutlineIcon className={className}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+    </OutlineIcon>
+  )
+}
+
+export function FunnelIcon({ className }) {
+  return (
+    <OutlineIcon className={className}>
+      <path d="M3.5 5h17l-6.5 7.5v6l-4 2v-8L3.5 5Z" />
+    </OutlineIcon>
+  )
+}
+
 export function ClipboardCheckIcon({ className }) {
   return (
     <OutlineIcon className={className}>

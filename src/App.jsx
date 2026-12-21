@@ -2,10 +2,12 @@ import { Navigate, Route, Routes } from 'react-router'
 import Footer from './components/Footer.jsx'
 import GuestRoute from './components/GuestRoute.jsx'
 import Header from './components/Header.jsx'
+import ManagerRoute from './components/ManagerRoute.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MyUseCasesPage from './pages/MyUseCasesPage.jsx'
+import ReviewPage from './pages/ReviewPage.jsx'
 import SignUpPage from './pages/SignUpPage.jsx'
 import UseCaseFormPage from './pages/UseCaseFormPage.jsx'
 
@@ -25,6 +27,9 @@ export default function App() {
           <Route path="/app" element={<MyUseCasesPage />} />
           <Route path="/app/new" element={<UseCaseFormPage />} />
           <Route path="/app/:id/edit" element={<UseCaseFormPage />} />
+          <Route element={<ManagerRoute />}>
+            <Route path="/app/review" element={<ReviewPage />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
