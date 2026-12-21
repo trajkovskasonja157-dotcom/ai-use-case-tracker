@@ -8,7 +8,7 @@ A web application where employees of a **fictional telecommunications company** 
 
 This is a student project for the Brainster AI Implementers Academy.
 
-**Current state:** the technical foundation is ready (Vite, React, Tailwind CSS, ESLint, and an initial homepage). The Supabase database is set up: all three migrations are applied, and the security tests pass. Registration, sign-in, sign-out, and protected routes are implemented, with a temporary "My account" page. Use case management and the dashboard are not implemented yet. Sections marked _(planned)_ describe the target; update them as the project is built.
+**Current state:** the technical foundation is ready (Vite, React, Tailwind CSS, ESLint, and an initial homepage). The Supabase database is set up: all three migrations are applied, and the security tests pass. Registration, sign-in, sign-out, and protected routes are implemented. Users can log, view, edit, and delete their own use cases on "My use cases". Manager review and the dashboard are not implemented yet. Sections marked _(planned)_ describe the target; update them as the project is built.
 
 ## Working with the project owner
 
@@ -65,7 +65,9 @@ Every new account starts as an employee. Users must never be able to choose or c
 | --- | --- |
 | `/` | Everyone |
 | `/login`, `/signup` | Visitors who are not logged in |
-| `/app` | Logged-in users. Temporary "My account" page; it becomes "My Use Cases" in the use case phase |
+| `/app` | Logged-in users. "My use cases": the user's own use cases, newest first |
+| `/app/new` | Logged-in users. Form for logging a new use case |
+| `/app/:id/edit` | Logged-in users. Form for editing one of their own use cases; other IDs show "Use case not found" |
 | Any other path | Redirects to `/` |
 
 Use `ProtectedRoute` for pages that need a logged-in user, and `ManagerRoute` inside it for manager-only pages.
@@ -83,6 +85,8 @@ Manual authentication tests passed on 2026-12-21: employee registration with aut
 | Hours saved per week | Required number. Zero and positive decimals are allowed, with no upper limit. Negative, empty, and non-finite values are not allowed (DEC-004) |
 
 The manager comment is optional. Only managers can enter or edit it, so it is not part of the employee's form.
+
+Creating and editing use a dedicated page, `/app/new` and `/app/:id/edit`, not a pop-up window (DEC-007). The form sends only title, problem, AI tool, department, and hours; it never sends the status, the manager comment, or the author. When editing, the status and manager comment are shown read-only. Hours accept a comma or a dot as the decimal mark.
 
 Department selection (DEC-002):
 
@@ -104,6 +108,11 @@ These rules apply to both the sign-up form and the use case form (DEC-001):
 - The employee's list, "My Use Cases", must display the title, AI tool, hours saved per week, and status of each use case.
 - Employees must also be able to see the manager comment on each of their own use cases.
 - Employees can edit their own use cases in any status, including `In use`. Editing never changes the status automatically (DEC-005).
+- "My use cases" (`/app`) shows only the logged-in user's own use cases, also for managers. Managers will review everyone's use cases on a separate page.
+- The status and manager comment are read-only on "My use cases".
+- Deleting a use case asks for confirmation first.
+
+Manual use case tests passed on 2026-12-21 with the real Supabase database: creating use cases that start as `Idea`, choosing a department other than the profile department, entering decimal hours, editing with changes kept after a refresh, delete confirmation with cancel and delete, and a manager seeing only their own use cases on "My use cases". Two fictional demo use cases were kept in the database.
 
 ### Manager review
 
@@ -134,8 +143,9 @@ The approved visual identity (DEC-003) applies to every application screen:
 - **Illustration:** 3D infinity symbol with telecommunications imagery, stored at `public/hero-infinity.png`. Keep its proportions and keep the symbol fully visible.
 - **Components:** rounded cards with subtle shadows and blue outline icons. Reuse the components in `src/components/`.
 - **Layout:** responsive, without horizontal scrolling, and with accessible color contrast.
+- **Status colors (DEC-006):** each status has its own badge color, defined as tokens in `src/index.css` and shown by `StatusBadge`: `Idea` slate blue, `Testing` amber, `In use` green, `Rejected` red. Each badge also shows the status name, so color is never the only signal.
 
-The header shows **Sign in** and **Create account** for visitors, and the user's name, role, and **Sign out** for logged-in users. The hero shows **Sign in**, or **Go to my account** for logged-in users. Never show non-functional buttons.
+The header shows **Sign in** and **Create account** for visitors. For logged-in users it shows a **My use cases** link, the user's name and role (on wider screens), and **Sign out**. The hero shows **Sign in**, or **Go to my use cases** for logged-in users. Never show non-functional buttons.
 
 Before implementing a new screen or a significant visual change, present the proposed layout and design to the project owner for review.
 
@@ -158,6 +168,8 @@ Decisions approved by the project owner. Do not change them without the owner's 
 | DEC-003 | Visual Design and UI Identity | The application follows a modern corporate AI visual identity combining navy blue, royal blue, white, light blue, and subtle violet accents, a 3D infinity illustration with telecommunications imagery, professional outline icons, rounded cards, and subtle shadows. It applies consistently to all screens. See [Visual design](#visual-design). | Approved |
 | DEC-004 | Weekly hours validation | Hours saved per week must be zero or greater, and decimals are allowed. There is no upper limit. Negative, empty, and non-finite values are rejected. See [Use case form](#use-case-form). | Approved |
 | DEC-005 | Editing approved use cases | Employees can edit their own use cases in any status, including `In use`, and editing does not change the status. Only managers can change the status and manager comment. See [Use case lists](#use-case-lists) and [Database permissions](#database-permissions). | Approved |
+| DEC-006 | Status colors | The four statuses use distinct badge colors as an extension of DEC-003: `Idea` slate blue, `Testing` amber, `In use` green, `Rejected` red. See [Visual design](#visual-design). | Approved |
+| DEC-007 | Use case form page | Creating and editing a use case use a dedicated page (`/app/new`, `/app/:id/edit`) instead of a pop-up window. See [Routes](#routes) and [Use case form](#use-case-form). | Approved |
 
 ## Database tables
 

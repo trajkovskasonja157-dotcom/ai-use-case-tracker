@@ -1,14 +1,19 @@
-import { Link } from 'react-router'
+import { Link, NavLink } from 'react-router'
 import { useAuth } from '../context/authContext.js'
 import { LogoIcon } from './icons.jsx'
 
 const ROLE_LABELS = { employee: 'Employee', manager: 'Manager' }
 
+function navLinkClass({ isActive }) {
+  return `rounded-lg px-3 py-2 font-semibold ${isActive ? 'bg-sky-soft text-royal' : 'hover:text-royal'}`
+}
+
 export default function Header() {
   const { session, profile, isLoading, signOut } = useAuth()
+  const isLoggedIn = Boolean(session && profile)
 
   let actions = null
-  if (session && profile) {
+  if (isLoggedIn) {
     actions = (
       <>
         <p className="hidden text-right leading-tight md:block">
@@ -35,14 +40,23 @@ export default function Header() {
 
   return (
     <header className="border-b border-line bg-white">
-      <div className="mx-auto flex min-h-18 max-w-384 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-3 lg:px-12">
+      <div className="mx-auto flex min-h-18 max-w-384 flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3 lg:px-12">
         <Link to="/" className="flex items-center gap-3">
           <LogoIcon className="size-9 shrink-0 text-royal" />
-          <span className="text-xl font-bold tracking-tight sm:text-2xl">
-            AI Use-Case Tracker
-          </span>
+          <span className="text-xl font-bold tracking-tight sm:text-2xl">AI Use-Case Tracker</span>
         </Link>
-        {actions && <nav aria-label="Account" className="flex items-center gap-2 sm:gap-4">{actions}</nav>}
+        <div className="flex grow items-center justify-between gap-4">
+          {isLoggedIn ? (
+            <nav aria-label="Main" className="-ml-3 sm:ml-0">
+              <NavLink to="/app" className={navLinkClass}>
+                My use cases
+              </NavLink>
+            </nav>
+          ) : (
+            <span />
+          )}
+          {actions && <div className="flex items-center gap-2 sm:gap-4">{actions}</div>}
+        </div>
       </div>
     </header>
   )
