@@ -8,7 +8,7 @@ A web application where employees of a **fictional telecommunications company** 
 
 This is a student project for the Brainster AI Implementers Academy.
 
-**Current state:** the technical foundation is ready (Vite, React, Tailwind CSS, ESLint, and an initial homepage). The Supabase database is set up: all three migrations are applied, and the security tests pass. Registration, sign-in, sign-out, and protected routes are implemented. Users can log, view, edit, and delete their own use cases on "My use cases". Manager review and the dashboard are not implemented yet. Sections marked _(planned)_ describe the target; update them as the project is built.
+**Current state:** the technical foundation is ready (Vite, React, Tailwind CSS, ESLint, and an initial homepage). The Supabase database is set up: all three migrations are applied, and the security tests pass. Registration, sign-in, sign-out, and protected routes are implemented. Users can log, view, edit, and delete their own use cases on "My use cases". Managers can review every use case on the Review page. The dashboard is not implemented yet. Sections marked _(planned)_ describe the target; update them as the project is built.
 
 ## Working with the project owner
 
@@ -68,6 +68,7 @@ Every new account starts as an employee. Users must never be able to choose or c
 | `/app` | Logged-in users. "My use cases": the user's own use cases, newest first |
 | `/app/new` | Logged-in users. Form for logging a new use case |
 | `/app/:id/edit` | Logged-in users. Form for editing one of their own use cases; other IDs show "Use case not found" |
+| `/app/review` | Managers only. Review of every use case; employees are redirected to `/app` |
 | Any other path | Redirects to `/` |
 
 Use `ProtectedRoute` for pages that need a logged-in user, and `ManagerRoute` inside it for manager-only pages.
@@ -108,7 +109,7 @@ These rules apply to both the sign-up form and the use case form (DEC-001):
 - The employee's list, "My Use Cases", must display the title, AI tool, hours saved per week, and status of each use case.
 - Employees must also be able to see the manager comment on each of their own use cases.
 - Employees can edit their own use cases in any status, including `In use`. Editing never changes the status automatically (DEC-005).
-- "My use cases" (`/app`) shows only the logged-in user's own use cases, also for managers. Managers will review everyone's use cases on a separate page.
+- "My use cases" (`/app`) shows only the logged-in user's own use cases, also for managers. Managers review everyone's use cases on the Review page.
 - The status and manager comment are read-only on "My use cases".
 - Deleting a use case asks for confirmation first.
 
@@ -120,6 +121,18 @@ Manual use case tests passed on 2026-12-21 with the real Supabase database: crea
 - Managers can filter by status and by department.
 - Managers can set any of the four allowed statuses.
 - Managers can add and edit comments.
+
+Implementation (`/app/review`, `ReviewPage`):
+
+- `ManagerRoute` protects the page, and the **Review** link in the header is shown only to managers. The database returns every use case only to managers, so an employee who calls Supabase directly still sees only their own.
+- The list shows every use case, newest first, with the author's name, department, AI tool, hours, title, problem, status, and manager comment.
+- The department and status filters can be combined. They are sent to Supabase as query filters and kept in the address (for example `?status=Testing`), so they survive a refresh. Unknown values are ignored. **Clear filters** appears only when a filter is active.
+- Each card has its own status dropdown, comment field, and **Save review** button (DEC-008). The button is disabled until something changes, and **Cancel** restores the saved values. A save error is shown in the card and keeps the unsaved changes.
+- Saving sends only `status` and `manager_comment`. The comment is trimmed, and an empty or whitespace-only comment is saved as no comment (`null`). The Review page never edits or deletes the rest of a use case.
+- Managers can also review their own use cases (DEC-008). They edit the title, problem, AI tool, department, and hours on "My use cases".
+- Employees see the new status and comment the next time "My use cases" loads.
+
+Manual manager review tests passed on 2026-12-21 with the real Supabase database: the manager saw all 10 demo use cases; status changes and manager comments were saved; employees saw the updated status and comment but could not change them; filtering by status, by department, and by both worked, including empty results; filters were kept after a refresh; and Clear filters restored all 10 records. The demo data contains 5 `In use`, 2 `Testing`, 2 `Idea`, and 1 `Rejected` use case.
 
 ### Dashboard (managers only)
 
@@ -145,7 +158,7 @@ The approved visual identity (DEC-003) applies to every application screen:
 - **Layout:** responsive, without horizontal scrolling, and with accessible color contrast.
 - **Status colors (DEC-006):** each status has its own badge color, defined as tokens in `src/index.css` and shown by `StatusBadge`: `Idea` slate blue, `Testing` amber, `In use` green, `Rejected` red. Each badge also shows the status name, so color is never the only signal.
 
-The header shows **Sign in** and **Create account** for visitors. For logged-in users it shows a **My use cases** link, the user's name and role (on wider screens), and **Sign out**. The hero shows **Sign in**, or **Go to my use cases** for logged-in users. Never show non-functional buttons.
+The header shows **Sign in** and **Create account** for visitors. For logged-in users it shows a **My use cases** link, a **Review** link for managers only, the user's name and role (on wider screens), and **Sign out**. The hero shows **Sign in**, or **Go to my use cases** for logged-in users. Never show non-functional buttons.
 
 Before implementing a new screen or a significant visual change, present the proposed layout and design to the project owner for review.
 
@@ -170,6 +183,7 @@ Decisions approved by the project owner. Do not change them without the owner's 
 | DEC-005 | Editing approved use cases | Employees can edit their own use cases in any status, including `In use`, and editing does not change the status. Only managers can change the status and manager comment. See [Use case lists](#use-case-lists) and [Database permissions](#database-permissions). | Approved |
 | DEC-006 | Status colors | The four statuses use distinct badge colors as an extension of DEC-003: `Idea` slate blue, `Testing` amber, `In use` green, `Rejected` red. See [Visual design](#visual-design). | Approved |
 | DEC-007 | Use case form page | Creating and editing a use case use a dedicated page (`/app/new`, `/app/:id/edit`) instead of a pop-up window. See [Routes](#routes) and [Use case form](#use-case-form). | Approved |
+| DEC-008 | Manager review page | Managers review use cases on a dedicated page (`/app/review`). Each card is saved with its own **Save review** button, never automatically. Managers can also review their own use cases. Only the status and manager comment are changed there. See [Manager review](#manager-review). | Approved |
 
 ## Database tables
 

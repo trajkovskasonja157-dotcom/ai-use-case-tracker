@@ -1,16 +1,10 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { formatDate, formatHours } from '../lib/format.js'
+import ProblemText from './ProblemText.jsx'
 import StatusBadge from './StatusBadge.jsx'
-
-const LONG_TEXT = 180
 
 // One use case in "My use cases". The status and manager comment are read-only.
 export default function UseCaseCard({ useCase, onDelete }) {
-  const [expanded, setExpanded] = useState(false)
-  const isLong = useCase.problem.length > LONG_TEXT || useCase.problem.includes('\n')
-  const problemId = `problem-${useCase.id}`
-
   const details = [
     useCase.ai_tool,
     useCase.department?.name,
@@ -27,23 +21,7 @@ export default function UseCaseCard({ useCase, onDelete }) {
 
       <p className="mt-1 text-sm text-slate-600">{details.filter(Boolean).join(' · ')}</p>
 
-      <p
-        id={problemId}
-        className={`mt-3 break-words whitespace-pre-line ${expanded ? '' : 'line-clamp-2'}`}
-      >
-        {useCase.problem}
-      </p>
-      {isLong && (
-        <button
-          type="button"
-          onClick={() => setExpanded(!expanded)}
-          aria-expanded={expanded}
-          aria-controls={problemId}
-          className="link mt-1 text-sm"
-        >
-          {expanded ? 'Show less' : 'Show more'}
-        </button>
-      )}
+      <ProblemText id={`problem-${useCase.id}`} text={useCase.problem} />
 
       <div className="mt-4 rounded-lg border border-line bg-ice px-4 py-3">
         <p className="text-sm font-semibold">Manager comment</p>

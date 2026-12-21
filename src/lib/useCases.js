@@ -19,7 +19,7 @@ export function listMyUseCases(userId) {
 }
 
 export async function getMyUseCase(id, userId) {
-  if (!UUID_PATTERN.test(id)) return { data: null, error: null }
+  if (!isUuid(id)) return { data: null, error: null }
   return supabase.from('use_cases').select(COLUMNS).eq('id', id).eq('user_id', userId).maybeSingle()
 }
 
@@ -37,6 +37,32 @@ export async function updateUseCase(id, values) {
 export async function deleteUseCase(id) {
   const { data, error } = await supabase.from('use_cases').delete().eq('id', id).select('id')
   return { error: error ?? notFoundIfEmpty(data) }
+}
+
+const REVIEW_COLUMNS = `${COLUMNS}, author:profiles(full_name)`
+
+export function isUuid(value) {
+  return UUID_PATTERN.test(value)
+}
+
+// Manager review: every use case, newest first. The database returns all rows
+// only to managers. Empty filters mean "all".
+export function listAllUseCases({ departmentId, status }) {
+  let query = supabase.from('use_cases').select(REVIEW_COLUMNS)
+  if (departmentId) query = query.eq('department_id', departmentId)
+  if (status) query = query.eq('status', status)
+  return query.order('created_at', { ascending: false })
+}
+
+// Sends only the status and the manager comment. The database allows these two
+// fields, and nothing else, on another user's use case. Returns the saved row.
+export async function saveReview(id, { status, managerComment }) {
+  const { data, error } = await supabase
+    .from('use_cases')
+    .update({ status, manager_comment: managerComment })
+    .eq('id', id)
+    .select(REVIEW_COLUMNS)
+  return { data: data?.[0] ?? null, error: error ?? notFoundIfEmpty(data) }
 }
 
 // The database hides rows that a user may not change, so nothing is changed.

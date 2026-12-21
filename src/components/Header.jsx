@@ -5,11 +5,11 @@ import { LogoIcon } from './icons.jsx'
 const ROLE_LABELS = { employee: 'Employee', manager: 'Manager' }
 
 function navLinkClass({ isActive }) {
-  return `rounded-lg px-3 py-2 font-semibold ${isActive ? 'bg-sky-soft text-royal' : 'hover:text-royal'}`
+  return `rounded-lg px-2.5 py-2 font-semibold whitespace-nowrap sm:px-3 ${isActive ? 'bg-sky-soft text-royal' : 'hover:text-royal'}`
 }
 
 export default function Header() {
-  const { session, profile, isLoading, signOut } = useAuth()
+  const { session, profile, isLoading, isManager, signOut } = useAuth()
   const isLoggedIn = Boolean(session && profile)
 
   let actions = null
@@ -20,7 +20,7 @@ export default function Header() {
           <span className="block font-semibold">{profile.full_name}</span>
           <span className="text-sm text-slate-600">{ROLE_LABELS[profile.role]}</span>
         </p>
-        <button type="button" onClick={signOut} className="button-secondary">
+        <button type="button" onClick={signOut} className="button-secondary whitespace-nowrap">
           Sign out
         </button>
       </>
@@ -45,17 +45,22 @@ export default function Header() {
           <LogoIcon className="size-9 shrink-0 text-royal" />
           <span className="text-xl font-bold tracking-tight sm:text-2xl">AI Use-Case Tracker</span>
         </Link>
-        <div className="flex grow items-center justify-between gap-4">
+        <div className="flex grow flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:gap-4">
           {isLoggedIn ? (
-            <nav aria-label="Main" className="-ml-3 sm:ml-0">
-              <NavLink to="/app" className={navLinkClass}>
+            <nav aria-label="Main" className="-ml-2.5 flex gap-0.5 sm:ml-0 sm:gap-1">
+              <NavLink to="/app" end className={navLinkClass}>
                 My use cases
               </NavLink>
+              {isManager && (
+                <NavLink to="/app/review" className={navLinkClass}>
+                  Review
+                </NavLink>
+              )}
             </nav>
           ) : (
             <span />
           )}
-          {actions && <div className="flex items-center gap-2 sm:gap-4">{actions}</div>}
+          {actions && <div className="ml-auto flex items-center gap-2 sm:gap-4">{actions}</div>}
         </div>
       </div>
     </header>
